@@ -34,6 +34,11 @@ def test_table_standard_result_metadata(
         metadata["data"]["standard_result"]["name"]
         == standard_result_name.value
     )
+    assert (
+        metadata["access"]["classification"] == "restricted"
+        if tagname == "inplace_volumes"
+        else "internal"
+    )
     assert metadata["tracklog"][0]["sysinfo"]["source"] == {
         "name": "fmu-sumo-sim2sumo",
         "version": __version__,

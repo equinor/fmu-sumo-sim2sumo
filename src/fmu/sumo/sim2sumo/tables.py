@@ -74,6 +74,15 @@ def _get_standard_result_name(content: str) -> StandardResultName | None:
     return None
 
 
+def _get_classification_for_standard_result(
+    standard_result_name: StandardResultName,
+) -> str:
+    """Get the classification for a given standard result."""
+    if standard_result_name == StandardResultName.simulator_inplace_volumes:
+        return "restricted"
+    return "internal"
+
+
 def _get_table_index_for_standard_result(
     standard_result_name: StandardResultName,
 ) -> list[str]:
@@ -156,12 +165,15 @@ def generate_table_meta(
         "name": name,
         "tagname": tagname,
         "content": content,
-        "table_index": (
-            _get_available_table_index(standard_result_name, table)
-            if standard_result_name is not None
-            else None
-        ),
     }
+
+    if standard_result_name is not None:
+        exp_args["classification"] = _get_classification_for_standard_result(
+            standard_result_name
+        )
+        exp_args["table_index"] = _get_available_table_index(
+            standard_result_name, table
+        )
 
     datefield = find_datefield(tagname)
     if datefield is not None:
