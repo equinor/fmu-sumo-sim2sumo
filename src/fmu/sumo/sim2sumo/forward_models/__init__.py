@@ -57,6 +57,11 @@ This is done by SIM2SUMO in a three step process:
 SIM2SUMO defaults to extract summary, rft and well completion data, but
 you can configure it to extract any datatype that res2df can produce.
 
+With the ``maps`` datatype, SIM2SUMO also computes hydrocarbon thickness
+and average property maps per zone from the simulation grid and uploads them
+as standard results. The zonation is read from the
+``simulator_zone_layer_mapping`` standard result exported from RMS.
+
 SIM2SUMO finds results from the ``eclipse/model/`` folder in your realization.
 It looks for files with suffix ``.DATA``, and then finds the eclipse run results.
 This means that if you have more than one eclipse run in that folder, you will

@@ -39,5 +39,6 @@ For example:
    self
    config
    grid
+   maps
    developers
    api
