@@ -108,9 +108,20 @@ given (the format used by grid3d-maps):
 Mobile maps
 ----------------------
 Mobile maps need the critical saturation keyword in the INIT file (``SOWCR``,
-``SOGCR`` or ``SGCR``), chosen per fluid under ``critical_saturation``. These
-are only written by the simulator when end-point scaling is active. If the keyword is missing or contains only undefined values,
-the mobile map for that fluid is skipped.
+``SOGCR`` or ``SGCR``), chosen per fluid under ``critical_saturation``.
+These arrays are not always written by the simulator:
+
+* End-point scaling must be active (``ENDSCALE`` in RUNSPEC). The simulator
+  then writes end-point arrays to the INIT file, but only the ones given
+  explicitly in the deck; the others are written with undefined values.
+* Add ``FILLEPS`` in PROPS to have all end-point arrays, including the critical
+  saturations, filled from the saturation tables. This works with both
+  Eclipse and OPM Flow and is the recommended setup.
+
+If the keyword is missing or contains only undefined values, the mobile map
+for that fluid is skipped with an informational message; the total
+``hc_thickness`` and ``average`` maps are unaffected. Undefined values in
+some active cells are treated as zero critical saturation with a warning.
 
 Average properties
 ----------------------
