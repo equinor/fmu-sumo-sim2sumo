@@ -9,6 +9,7 @@ from pathlib import Path
 from .common import Dispatcher
 from .config import Sim2SumoConfig
 from .grid3d import upload_simulation_runs
+from .maps import upload_maps
 from .tables import upload_tables
 
 
@@ -94,6 +95,9 @@ def main():
 
     # Extract 3dgrid(s) with properties
     upload_simulation_runs(config, dispatcher)
+
+    # Compute maps from simulation results
+    upload_maps(config, dispatcher)
 
     dispatcher.finish()
 

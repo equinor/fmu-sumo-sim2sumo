@@ -157,7 +157,7 @@ def delete_unwanted_rft_files(frame):
 
 
 SUBMOD_DICT = _define_submodules()
-SUBMODULES = list(SUBMOD_DICT.keys()) + ["inplace_volumes"]
+SUBMODULES = list(SUBMOD_DICT.keys()) + ["inplace_volumes", "maps"]
 DEFAULT_SUBMODULES = [
     "summary",
     "rft",

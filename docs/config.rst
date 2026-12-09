@@ -31,6 +31,7 @@ Default data types
    The following datatypes need additional configuration:
 
    * grid (INIT "initial" and restart "dynamic" 3D grid properties)
+   * maps (HC thickness and average property maps per zone, see :doc:`maps`)
    * pvt (PVT tables)
    * trans (transmissibilities)
    * vfp (lift curves; one table for all lift curves)
@@ -100,6 +101,13 @@ To include all datatypes use a list with a single item "all". This will also inc
 To upload both "static" (INIT) and dynamic "restart" (UNRST) 3D grid properties, additional configuration is required.
 
 Examples can be found :doc:`here <grid>`.
+
+Maps from simulation results
+=============================
+Adding the ``maps`` datatype computes hydrocarbon thickness and average
+property maps per zone and uploads them as standard results. The zonation is
+taken from the ``simulator_zone_layer_mapping`` standard result exported from
+RMS. See :doc:`maps`.
 
 Paths to files
 =============================
