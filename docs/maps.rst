@@ -77,10 +77,11 @@ defaults are:
             template: null         # path to a surface file giving the map geometry
             rfactor: 1.0           # refinement when deriving the geometry from the grid
             dates: null            # list of YYYYMMDD to restrict; default: all restart dates
-            hc_thickness: [oil, gas]
-            mobile_hc_thickness:
-                oil: sowcr         # sowcr | sogcr | false
-                gas: sgcr          # sgcr | false
+            hc_thickness: [oil, gas]          # total HC column; [] to disable
+            mobile_hc_thickness: [oil, gas]   # mobile HC column; [] to disable
+            critical_saturation:
+                oil: sowcr         # sowcr | sogcr
+                gas: sgcr
             average: [PORO, PERMX, PERMY, PERMZ, NTG, PRESSURE, SWAT, SOIL, SGAS]
             tuning:
                 zone_avg: false    # collapse zones vertically before gridding (faster, less accurate)
@@ -108,8 +109,8 @@ given (the format used by grid3d-maps):
 Mobile maps
 ----------------------
 Mobile maps need the critical saturation keyword in the INIT file (``SOWCR``,
-``SOGCR`` or ``SGCR``). These are only written by the simulator when end-point
-scaling is active. If the keyword is missing or contains only undefined values,
+``SOGCR`` or ``SGCR``), chosen per fluid under ``critical_saturation``. These
+are only written by the simulator when end-point scaling is active. If the keyword is missing or contains only undefined values,
 the mobile map for that fluid is skipped.
 
 Average properties

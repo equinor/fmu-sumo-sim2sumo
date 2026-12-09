@@ -518,14 +518,8 @@ class MapRun:
         saturations: dict[str, NDArray[np.float64]],
         critical: dict[str, NDArray[np.float64]],
     ) -> None:
-        mobile_cfg = self.maps_config.mobile_hc_thickness
-        for fluid, keyword in (
-            ("oil", mobile_cfg.oil),
-            ("gas", mobile_cfg.gas),
-        ):
-            if keyword is False:
-                continue
-            crit_name = CRITICAL_KEYWORDS[keyword]
+        for fluid in self.maps_config.mobile_hc_thickness:
+            crit_name = _critical_keyword(self.maps_config, fluid)
             if crit_name not in critical:
                 continue  # Already logged when INIT arrays were read
 
@@ -648,13 +642,17 @@ def _valid_critical_saturation(
     return cleaned
 
 
+def _critical_keyword(maps_config: MapsConfig, fluid: str) -> str:
+    """INIT keyword for the critical saturation of a fluid."""
+    keyword = getattr(maps_config.critical_saturation, fluid)
+    return CRITICAL_KEYWORDS[keyword]
+
+
 def _required_critical_keywords(maps_config: MapsConfig) -> list[str]:
-    keywords = []
-    mobile_cfg = maps_config.mobile_hc_thickness
-    for keyword in (mobile_cfg.oil, mobile_cfg.gas):
-        if keyword is not False:
-            keywords.append(CRITICAL_KEYWORDS[keyword])
-    return keywords
+    return [
+        _critical_keyword(maps_config, fluid)
+        for fluid in maps_config.mobile_hc_thickness
+    ]
 
 
 def upload_maps_for_run(

@@ -114,8 +114,9 @@ def test_maps_config_defaults():
     assert cfg.dates is None
     assert cfg.all_zones is True
     assert cfg.hc_thickness == ["oil", "gas"]
-    assert cfg.mobile_hc_thickness.oil == "sowcr"
-    assert cfg.mobile_hc_thickness.gas == "sgcr"
+    assert cfg.mobile_hc_thickness == ["oil", "gas"]
+    assert cfg.critical_saturation.oil == "sowcr"
+    assert cfg.critical_saturation.gas == "sgcr"
     assert cfg.average == DEFAULT_AVERAGE_PROPERTIES
     assert cfg.tuning.zone_avg is False
     assert cfg.tuning.coarsen == 1
@@ -126,13 +127,15 @@ def test_maps_config_normalises_input():
         {
             "dates": ["2000-01-01", 20000701],
             "average": ["poro", "permx"],
-            "mobile_hc_thickness": {"oil": "sogcr", "gas": False},
+            "mobile_hc_thickness": ["oil"],
+            "critical_saturation": {"oil": "sogcr"},
         }
     )
     assert cfg.dates == ["20000101", "20000701"]
     assert cfg.average == ["PORO", "PERMX"]
-    assert cfg.mobile_hc_thickness.oil == "sogcr"
-    assert cfg.mobile_hc_thickness.gas is False
+    assert cfg.mobile_hc_thickness == ["oil"]
+    assert cfg.critical_saturation.oil == "sogcr"
+    assert cfg.critical_saturation.gas == "sgcr"
 
 
 def test_maps_config_rejects_unknown_keys():
@@ -203,7 +206,7 @@ def test_upload_maps_reek(maps_runpath, synthetic_critical_saturations):
         {
             "dates": ["20000101", "20010801"],
             "hc_thickness": ["oil"],
-            "mobile_hc_thickness": {"oil": "sowcr", "gas": "sgcr"},
+            "mobile_hc_thickness": ["oil", "gas"],
             "average": ["PORO", "PRESSURE", "NOTAPROP"],
             "tuning": {"zone_avg": True},
         },
@@ -304,7 +307,7 @@ def test_upload_maps_skips_undefined_critical_saturation(maps_runpath, caplog):
         {
             "dates": ["20000101"],
             "hc_thickness": [],
-            "mobile_hc_thickness": {"oil": "sowcr", "gas": False},
+            "mobile_hc_thickness": ["oil"],
             "average": [],
         },
     )
@@ -326,7 +329,7 @@ def test_upload_maps_values_are_physical(maps_runpath):
         {
             "dates": ["20000101"],
             "hc_thickness": ["oil"],
-            "mobile_hc_thickness": {"oil": False, "gas": False},
+            "mobile_hc_thickness": [],
             "average": ["PORO"],
             "all_zones": False,
         },

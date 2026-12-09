@@ -56,16 +56,13 @@ class MapsTuning(BaseModel):
     """Only use every n-th cell in I and J when gridding."""
 
 
-class MobileHcThicknessConfig(BaseModel):
-    """Which critical saturation keyword to use per fluid for mobile maps.
-
-    Set a fluid to ``False`` to disable the mobile map for that fluid.
-    """
+class CriticalSaturationConfig(BaseModel):
+    """Which critical saturation keyword to use per fluid for mobile maps."""
 
     model_config = ConfigDict(extra="forbid")
 
-    oil: OilCriticalKeyword | Literal[False] = "sowcr"
-    gas: GasCriticalKeyword | Literal[False] = "sgcr"
+    oil: OilCriticalKeyword = "sowcr"
+    gas: GasCriticalKeyword = "sgcr"
 
 
 class MapsConfig(BaseModel):
@@ -94,9 +91,17 @@ class MapsConfig(BaseModel):
     """Restrict to these restart dates (``YYYYMMDD``). Default is all."""
 
     hc_thickness: list[Fluid] = Field(default_factory=lambda: ["oil", "gas"])
-    mobile_hc_thickness: MobileHcThicknessConfig = Field(
-        default_factory=MobileHcThicknessConfig
+    """Fluids to make total hydrocarbon thickness maps for."""
+
+    mobile_hc_thickness: list[Fluid] = Field(
+        default_factory=lambda: ["oil", "gas"]
     )
+    """Fluids to make mobile hydrocarbon thickness maps for."""
+
+    critical_saturation: CriticalSaturationConfig = Field(
+        default_factory=CriticalSaturationConfig
+    )
+    """Critical saturation keyword per fluid used for the mobile maps."""
     average: list[str] = Field(
         default_factory=lambda: list(DEFAULT_AVERAGE_PROPERTIES)
     )
