@@ -4,7 +4,7 @@ Three standard results are produced per simulation run, zone and restart date:
 
 - ``simulator_hc_thickness``: total hydrocarbon column per fluid
 - ``simulator_mobile_hc_thickness``: hydrocarbon column above critical saturation
-- ``simulator_average_property``: thickness-weighted vertical average of a
+- ``simulator_property_surface``: thickness-weighted vertical average of a
   grid property
 
 The quantities follow the ``use_porv`` method of grid3d-maps, i.e. the
@@ -67,7 +67,7 @@ PROPERTY_ATTRIBUTES: dict[str, str] = {
     "SGAS": "saturation",
     "PRESSURE": "pressure",
 }
-"""Properties allowed in ``simulator_average_property`` and their attribute."""
+"""Properties allowed in ``simulator_property_surface`` and their attribute."""
 
 STATIC_PROPERTIES = {"PORO", "PERMX", "PERMY", "PERMZ", "NTG"}
 """Properties read from the INIT file (no time dependence)."""
@@ -576,7 +576,7 @@ class MapRun:
                         "is_discrete": False,
                     },
                     standard_result={
-                        "name": StandardResultName.simulator_average_property,
+                        "name": StandardResultName.simulator_property_surface,
                         "property": prop_name,
                     },
                     unit=self.property_units.get(prop_name),

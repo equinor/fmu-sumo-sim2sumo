@@ -22,7 +22,7 @@ Three standard results are produced:
      - Mobile hydrocarbon column, i.e. the saturation above the critical
        saturation: :math:`\sum PORV \cdot \max(S_{hc} - S_{crit}, 0) / (DX \cdot DY)`
      - oil (``SOWCR``) and gas (``SGCR``)
-   * - ``simulator_average_property``
+   * - ``simulator_property_surface``
      - Thickness-weighted vertical average of a grid property
      - PORO, PERMX, PERMY, PERMZ, NTG, PRESSURE, SWAT, SOIL, SGAS
 

@@ -227,7 +227,7 @@ def test_upload_maps_reek(maps_runpath, synthetic_critical_saturations):
     dates = 2
     hc = by_result[StandardResultName.simulator_hc_thickness.value]
     mobile = by_result[StandardResultName.simulator_mobile_hc_thickness.value]
-    average = by_result[StandardResultName.simulator_average_property.value]
+    average = by_result[StandardResultName.simulator_property_surface.value]
 
     assert len(hc) == zones * dates  # oil only
     assert len(mobile) == zones * dates * 2  # oil and gas
