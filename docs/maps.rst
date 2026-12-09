@@ -75,7 +75,6 @@ defaults are:
             zonation: null         # path to a zranges yaml (see below); default: zone-layer mapping
             all_zones: true        # also make a map over all zones combined
             template: null         # path to a surface file giving the map geometry
-            rfactor: 1.0           # refinement when deriving the geometry from the grid
             dates: null            # list of YYYYMMDD to restrict; default: all restart dates
             hc_thickness: [oil, gas]          # total HC column; [] to disable
             mobile_hc_thickness: [oil, gas]   # mobile HC column; [] to disable
@@ -90,9 +89,9 @@ defaults are:
 Map geometry
 ----------------------
 When ``template`` is not given, an unrotated map covering the grid is derived
-with ``xtgeo.surface_from_grid3d``; ``rfactor`` controls the resolution
-(higher is finer). Alternatively point ``template`` to any surface file that
-xtgeo can read; only its geometry is used.
+with ``xtgeo.surface_from_grid3d``, roughly twice as fine as the average cell
+size. For any other geometry or resolution, point ``template`` to a surface
+file that xtgeo can read; only its geometry is used.
 
 Zonation override
 ----------------------

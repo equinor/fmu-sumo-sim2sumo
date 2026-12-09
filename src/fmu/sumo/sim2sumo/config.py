@@ -84,9 +84,6 @@ class MapsConfig(BaseModel):
     """Optional surface file giving the map geometry. When unset the geometry
     is derived from the grid."""
 
-    rfactor: float = Field(default=1.0, gt=0)
-    """Refinement factor when deriving the map geometry from the grid."""
-
     dates: list[str] | None = None
     """Restrict to these restart dates (``YYYYMMDD``). Default is all."""
 

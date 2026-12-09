@@ -220,9 +220,7 @@ def make_template(
             return None
         template = xtgeo.surface_from_file(path)
     else:
-        template = xtgeo.surface_from_grid3d(
-            grid, template=None, rfactor=maps_config.rfactor
-        )
+        template = xtgeo.surface_from_grid3d(grid, template=None)
     template.values = 0.0
     return template
 
