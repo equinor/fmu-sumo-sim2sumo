@@ -118,7 +118,7 @@ def test_maps_config_defaults():
     assert cfg.critical_saturation.oil == "sowcr"
     assert cfg.critical_saturation.gas == "sgcr"
     assert cfg.average == DEFAULT_AVERAGE_PROPERTIES
-    assert cfg.tuning.zone_avg is False
+    assert cfg.tuning.zone_avg is True
     assert cfg.tuning.coarsen == 1
 
 
@@ -208,7 +208,6 @@ def test_upload_maps_reek(maps_runpath, synthetic_critical_saturations):
             "hc_thickness": ["oil"],
             "mobile_hc_thickness": ["oil", "gas"],
             "average": ["PORO", "PRESSURE", "NOTAPROP"],
-            "tuning": {"zone_avg": True},
         },
     )
     config = Sim2SumoConfig.from_global_variables(config_path)
@@ -332,6 +331,7 @@ def test_upload_maps_values_are_physical(maps_runpath):
             "mobile_hc_thickness": [],
             "average": ["PORO"],
             "all_zones": False,
+            "tuning": {"zone_avg": False},
         },
     )
     config = Sim2SumoConfig.from_global_variables(config_path)

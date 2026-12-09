@@ -49,8 +49,10 @@ class MapsTuning(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    zone_avg: bool = False
-    """Collapse each zone along K per IJ column before gridding (faster)."""
+    zone_avg: bool = True
+    """Collapse each zone along K per IJ column before gridding (faster).
+    Set to False to grid every cell individually (slower, more accurate on
+    strongly deviated or faulted grids)."""
 
     coarsen: int = Field(default=1, ge=1)
     """Only use every n-th cell in I and J when gridding."""

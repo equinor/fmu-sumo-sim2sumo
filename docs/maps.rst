@@ -83,7 +83,7 @@ defaults are:
                 gas: sgcr
             average: [PORO, PERMX, PERMY, PERMZ, NTG, PRESSURE, SWAT, SOIL, SGAS]
             tuning:
-                zone_avg: false    # collapse zones vertically before gridding (faster, less accurate)
+                zone_avg: true     # collapse zones vertically before gridding (faster); false = grid every cell
                 coarsen: 1         # use every n-th cell in I and J
 
 Map geometry
