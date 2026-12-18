@@ -37,22 +37,13 @@ def set_up_tmp(path):
     grid_path = str(eight_datafile).replace(".DATA", ".EGRID")
     grid = grid_from_file(grid_path)
 
-    config = Sim2SumoConfig.from_global_variables(config_path)
-
-    exp_args = {
-        "config": config.global_config,
-        "name": "",
-        "tagname": "",
-        "content": "depth",
-    }
-
     # NOTE fmu-dataio ExportData.export() exports to a pre-defined path in the
     # run directory + share/results/grids/
     # In this casel, real0 is the run directory
 
     os.chdir(real0)
 
-    exd = ExportData(**exp_args)
+    exd = ExportData(name="", tagname="", content="depth")
     grid_with_metadata = exd.export(grid)  # returns path to file with metadata
 
     return real0, eight_datafile, config_path, grid_with_metadata
@@ -98,7 +89,7 @@ def _fix_config():
 @pytest.fixture(name="s2s_config")
 def _fix_s2s_config(scratch_files, monkeypatch):
     monkeypatch.chdir(scratch_files[0])
-    return Sim2SumoConfig.from_global_variables(CONFIG_PATH)
+    return Sim2SumoConfig.from_config_path(CONFIG_PATH)
 
 
 @pytest.fixture(scope="session", name="sumo")
