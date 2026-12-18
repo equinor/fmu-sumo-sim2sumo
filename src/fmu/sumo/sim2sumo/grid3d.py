@@ -53,32 +53,25 @@ def xtgeo_2_bytestring(obj):
 # Almost equal to tables.py::generate_table_meta,
 # difference in name and tagname
 def generate_grid3d_meta(
-    datafile: str | Path, obj: xtgeo.Grid, config: Sim2SumoConfig
+    datafile: str | Path, obj: xtgeo.Grid
 ) -> dict[str, Any]:
     """Generate metadata for an xtgeo grid object.
 
     Args:
         datafile: path to datafile
         obj: xtgeo grid object
-        config: sim2sumo configuration
 
     Returns:
         Metadata dict for *obj*.
     """
-    tagname = give_name(datafile)
-    exp_args: dict[str, Any] = {
-        "config": config.global_config,
-        "name": give_name(datafile),
-        "tagname": tagname,
-        "content": "depth",
-    }
+    name = give_name(datafile)
 
     # Future: refactor to be "diskless"
     #   i.e. use exd.generate_metadata() instead of exd.export()
     #       metadata = exd.generate_metadata(obj)
     #   Currently have to write to disk because GridProperty expects
     #   the grid to exist on disk when linking geometry
-    exd = ExportData(**exp_args)
+    exd = ExportData(name=name, tagname=name, content="depth")
     outfile = exd.export(obj)
 
     outfile_path = Path(outfile)
@@ -97,7 +90,6 @@ def generate_gridproperty_meta(
     datafile: str | Path,
     obj: xtgeo.GridProperty,
     property_units: dict[str, str | None],
-    config: Sim2SumoConfig,
     geogrid: str | Path,
 ) -> dict[str, Any]:
     """Generate metadata for an xtgeo grid property.
@@ -106,7 +98,6 @@ def generate_gridproperty_meta(
         datafile: path to datafile
         obj: xtgeo GridProperty object
         property_units: property-to-unit mapping
-        config: sim2sumo configuration
         geogrid: path to the grid to link as geometry
 
     Returns:
@@ -114,7 +105,6 @@ def generate_gridproperty_meta(
     """
     tagname = give_name(datafile)
     exp_args: dict[str, Any] = {
-        "config": config.global_config,
         "tagname": tagname,
         "content": "property",
         "content_metadata": {"is_discrete": False},
@@ -243,7 +233,6 @@ def upload_init(
     init_path: str,
     xtgeoegrid: Any,
     property_units: dict[str, str | None],
-    config: Sim2SumoConfig,
     dispatcher: Any,
     geometry_path: str | Path,
 ) -> None:
@@ -252,9 +241,8 @@ def upload_init(
     Args:
         init_path (str): path to init file
         xtgeoegrid (xtgeo.Grid): The grid to upack the properties to
-        config (dict): the fmuconfig file with metadata and sim2sumoconfig
     Returns:
-        int: number of objects to export
+        None
     """
     logger = logging.getLogger(__name__ + ".upload_init")
     unwanted = ["ENDNUM", "DX", "DY", "DZ", "TOPS"]
@@ -270,7 +258,7 @@ def upload_init(
             logger.warning("%s will not be uploaded", init_prop["name"])
             continue
         prop_metadata = generate_gridproperty_meta(
-            init_path, xtgeo_prop, property_units, config, geometry_path
+            init_path, xtgeo_prop, property_units, geometry_path
         )
         sumo_file = convert_xtgeo_to_sumo_file(xtgeo_prop, prop_metadata)
         if sumo_file is None:
@@ -301,7 +289,7 @@ def upload_restart(
         time_steps (list): the timesteps to use
         config (dict): the fmuconfig file with metadata and sim2sumoconfig
     Returns:
-        int: number of objects to export
+        None
     """
     logger = logging.getLogger(__name__ + ".upload_restart")
 
@@ -325,7 +313,6 @@ def upload_restart(
                     restart_path,
                     xtgeo_prop,
                     property_units,
-                    config,
                     geometry_path,
                 )
 
@@ -370,7 +357,7 @@ def upload_simulation_run(
     grid_path = str(datafile_path.with_suffix(".EGRID"))
     egrid = Grid(grid_path)
     xtgeoegrid = grid_from_file(grid_path)
-    grid_metadata = generate_grid3d_meta(restart_path, xtgeoegrid, config)
+    grid_metadata = generate_grid3d_meta(restart_path, xtgeoegrid)
 
     exported_grid_path = Path(grid_metadata["file"]["absolute_path"])
 
@@ -385,7 +372,6 @@ def upload_simulation_run(
         init_path,
         xtgeoegrid,
         property_units,
-        config,
         dispatcher,
         exported_grid_path,
     )

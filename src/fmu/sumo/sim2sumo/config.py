@@ -1,11 +1,9 @@
 """Configuration container and builder for sim2sumo."""
 
+import logging
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Self
-
-from fmu.dataio._global_config import load_global_config
-from fmu.datamodels.fmu_results.global_configuration import GlobalConfiguration
 
 from fmu.sumo.sim2sumo._special_treatments import (
     DEFAULT_RST_PROPS,
@@ -18,69 +16,47 @@ from fmu.sumo.sim2sumo.common import (
     yaml_load,
 )
 
+logger = logging.getLogger(__name__)
+
 
 @dataclass
 class Sim2SumoConfig:
     """Configuration container for sim2sumo.
 
     Attributes:
-        global_config: Validated FMU global configuration from fmu-dataio.
         sim2sumo: Per-datafile mapping of submodules to their options.
     """
 
-    global_config: GlobalConfiguration
     sim2sumo: dict[Path, dict[str, dict[str, Any]]] = field(
         default_factory=dict
     )
 
     @classmethod
-    def from_global_variables(
-        cls, config_path: Path | str | None = None
-    ) -> Self:
-        """Build a Sim2SumoConfig from a global_variables.yml path.
+    def from_config_path(cls, config_path: Path) -> Self:
+        """Build a Sim2SumoConfig from a YAML config path.
 
-        The FMU global configuration is loaded via
-        ``fmu.dataio._global_config.load_global_config`` which first checks for
-        a ``.fmu/`` directory and then falls back to the YAML file at
-        *config_path*.  The ``sim2sumo`` section is read from the same YAML
-        file (it is not part of the GlobalConfiguration model).
-
-        Args:
-            config_path: Path to ``global_variables.yml``.  When *None*,
-                ``load_global_config`` will search in the standard locations.
+        The config path may point to a standalone YAML file or a
+        ``global_variables.yml`` file. If the file exists and contains a
+        ``sim2sumo`` block, that block is used. If the file does not exist, or
+        if the block is missing, default sim2sumo behavior is used.
 
         Returns:
             A fully resolved :class:`Sim2SumoConfig`.
         """
-        resolved_path = Path(config_path) if config_path is not None else None
-        global_config = load_global_config(resolved_path)
+        if not config_path.is_file():
+            logger.warning(
+                "Config file %s was not found, will use sim2sumo defaults.",
+                config_path,
+            )
+            return cls(sim2sumo=_build_sim2sumo_config())
 
-        # The sim2sumo section lives in the same YAML but is not part of
-        # GlobalConfiguration. We need to load the raw YAML to get it.
-        raw: dict[str, Any] = {}
-        if resolved_path is not None:
-            raw = yaml_load(resolved_path)
-        else:
-            # Try the standard location used by load_global_config
-            for candidate in [
-                Path("fmuconfig/output/global_variables.yml"),
-                Path("../../fmuconfig/output/global_variables.yml"),
-            ]:
-                if candidate.is_file():
-                    raw = yaml_load(candidate)
-                    break
-
-        simconfig = raw.get("sim2sumo", {})
-        sim2sumo_config = _build_sim2sumo_config(simconfig)
-
-        return cls(
-            global_config=global_config,
-            sim2sumo=sim2sumo_config,
-        )
+        config = yaml_load(config_path)
+        sim2sumo = _build_sim2sumo_config(config.get("sim2sumo"))
+        return cls(sim2sumo=sim2sumo)
 
 
 def _build_sim2sumo_config(
-    simconfig: dict[str, Any],
+    simconfig: dict[str, Any] | None = None,
 ) -> dict[Path, dict[str, dict[str, Any]]]:
     """Resolve datafiles and build the per-file submodule config mappings.
 
@@ -90,6 +66,7 @@ def _build_sim2sumo_config(
     Returns:
         Mapping of datafile paths to their submodule config dicts.
     """
+    simconfig = simconfig or {}
     validate_sim2sumo_config(simconfig)
 
     datafile = simconfig.get("datafile")

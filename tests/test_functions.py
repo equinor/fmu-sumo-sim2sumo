@@ -139,7 +139,6 @@ def test_table_2_bytestring(reekrft):
 def test_convert_xtgeo_to_sumo_file(
     eightfipnum,
     scratch_files,
-    s2s_config,
     case_uuid,
     sumo,
     monkeypatch,
@@ -154,7 +153,6 @@ def test_convert_xtgeo_to_sumo_file(
         scratch_files[1],
         eightfipnum,
         property_units,
-        s2s_config,
         scratch_files[3],
     )
     file = grid3d.convert_xtgeo_to_sumo_file(eightfipnum, metadata)
@@ -171,13 +169,13 @@ def test_convert_xtgeo_to_sumo_file(
 
 
 def test_convert_table_2_sumo_file(
-    reekrft, scratch_files, s2s_config, case_uuid, sumo, monkeypatch, token
+    reekrft, scratch_files, case_uuid, sumo, monkeypatch, token
 ):
     monkeypatch.chdir(scratch_files[0])
 
-    file = tables.convert_table_2_sumo_file(
-        scratch_files[1], reekrft, "rft", s2s_config
-    )[0]
+    file = tables.convert_table_2_sumo_file(scratch_files[1], reekrft, "rft")[
+        0
+    ]
 
     sumo_conn = SumoConnection(env="dev", token=token)
     nodisk_upload([file], case_uuid, env="dev", connection=sumo_conn)
@@ -201,11 +199,9 @@ def get_sumo_object(sumo, case_uuid, name, tagname):
     return obj
 
 
-def test_generate_grid3d_meta(
-    scratch_files, xtgeogrid, s2s_config, monkeypatch
-):
+def test_generate_grid3d_meta(scratch_files, xtgeogrid, monkeypatch):
     monkeypatch.chdir(scratch_files[0])
-    meta = grid3d.generate_grid3d_meta(scratch_files[1], xtgeogrid, s2s_config)
+    meta = grid3d.generate_grid3d_meta(scratch_files[1], xtgeogrid)
     assert isinstance(meta, dict)
 
 
@@ -215,9 +211,7 @@ def test_get_datafile_unit_system(scratch_files, monkeypatch):
     assert unit_system == "METRIC"
 
 
-def test_generate_gridproperty_meta(
-    scratch_files, eightfipnum, s2s_config, monkeypatch
-):
+def test_generate_gridproperty_meta(scratch_files, eightfipnum, monkeypatch):
     monkeypatch.chdir(scratch_files[0])
     property_units = get_all_properties_units("METRIC")
     # Not linking geometry since we don't want to write grid to disk in test
@@ -225,15 +219,12 @@ def test_generate_gridproperty_meta(
         scratch_files[1],
         eightfipnum,
         property_units,
-        s2s_config,
         scratch_files[3],
     )
     assert isinstance(meta, dict)
 
 
-def test_upload_init(
-    scratch_files, xtgeogrid, s2s_config, sumo, token, monkeypatch
-):
+def test_upload_init(scratch_files, xtgeogrid, sumo, token, monkeypatch):
     monkeypatch.chdir(scratch_files[0])
     disp = Dispatcher(scratch_files[1], "dev", token=token)
     expected_results = 5  # DEPTH, TRANX, TRANY, TRANZ and FIPNUM
@@ -243,7 +234,6 @@ def test_upload_init(
         str(scratch_files[1]).replace(".DATA", ".INIT"),
         xtgeogrid,
         property_units,
-        s2s_config,
         disp,
         scratch_files[3],
     )
@@ -329,7 +319,7 @@ def test_upload_restart(
 
 
 def test_upload_tables_from_simulation_run(
-    scratch_files, s2s_config, sumo, token, monkeypatch
+    scratch_files, sumo, token, monkeypatch
 ):
     monkeypatch.chdir(scratch_files[0])
 
@@ -338,7 +328,6 @@ def test_upload_tables_from_simulation_run(
     tables.upload_tables_from_simulation_run(
         REEK_DATA_FILE,
         {"summary": {"arrow": True}, "rft": {"arrow": True}},
-        s2s_config,
         disp,
     )
     uuid = disp.parentid
@@ -579,7 +568,6 @@ def test_upload_is_skipped_on_empty_fipreports(
         tables.upload_tables_from_simulation_run(
             Path("dummy.DATA"),
             {"inplace_volumes": {"arrow": True}},
-            config=Mock(),
             dispatcher=Mock(),
         )
 
@@ -590,3 +578,30 @@ def test_upload_is_skipped_on_empty_fipreports(
 
     # the convert to sumo file function was skipped
     assert mock_convert.call_count == 0
+
+
+def test_generate_grid3d_meta_uses_global_variables_without_dot_fmu(
+    scratch_files, monkeypatch, xtgeogrid
+):
+    """Without .fmu, grid metadata reads values from global_variables.yml."""
+    monkeypatch.chdir(scratch_files[0])
+
+    meta = grid3d.generate_grid3d_meta(scratch_files[1], xtgeogrid)
+
+    assert meta["access"]["asset"]["name"] == "Drogon"
+    assert meta["fmu"]["model"]["name"] == "ff"  # 'ff' is in global_variables
+
+
+def test_generate_grid3d_meta_prefers_dot_fmu_when_available(
+    ert_run_scratch_files, monkeypatch, xtgeogrid
+):
+    """With .fmu present, grid metadata is resolved from FMU Settings."""
+    from fmu.settings._drogon import create_drogon_fmu_dir
+
+    create_drogon_fmu_dir(ert_run_scratch_files[0])
+    monkeypatch.chdir(ert_run_scratch_files[0])
+
+    meta = grid3d.generate_grid3d_meta(ert_run_scratch_files[1], xtgeogrid)
+
+    assert meta["access"]["asset"]["name"] == "Drogon"
+    assert meta["fmu"]["model"]["name"] == "Drogon"  # .fmu/ not set as 'ff'
