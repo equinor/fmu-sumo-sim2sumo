@@ -4,7 +4,6 @@ import pyarrow as pa
 import pytest
 
 from fmu.sumo.sim2sumo import __version__
-from fmu.sumo.sim2sumo.config import Sim2SumoConfig
 from fmu.sumo.sim2sumo.tables import (
     SUBMOD_CONTENT,
     _get_standard_result_name,
@@ -16,11 +15,10 @@ from fmu.sumo.sim2sumo.tables import (
 @pytest.mark.parametrize("tagname", SUBMOD_CONTENT.keys())
 @pytest.mark.filterwarnings("ignore:Could not detect the case metadata")
 def test_table_standard_result_metadata(
-    scratch_files: tuple[Path, Path, Path],
+    scratch_files: tuple[Path, Path, Path, Path],
     tagname: str,
 ) -> None:
-    _, datafile, config_path, _ = scratch_files
-    config = Sim2SumoConfig.from_global_variables(config_path)
+    _, datafile, _, _ = scratch_files
 
     content_str = SUBMOD_CONTENT.get(tagname)
     standard_result_name = _get_standard_result_name(content_str)
@@ -28,7 +26,7 @@ def test_table_standard_result_metadata(
 
     table = pa.Table.from_pydict({col: [1, 2, 3] for col in std_columns})
 
-    metadata = generate_table_meta(datafile, table, tagname, config)
+    metadata = generate_table_meta(datafile, table, tagname)
     assert metadata["data"]["standard_result"] is not None
     assert (
         metadata["data"]["standard_result"]["name"]

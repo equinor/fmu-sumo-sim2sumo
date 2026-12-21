@@ -141,7 +141,6 @@ def generate_table_meta(
     datafile: str | Path,
     table: pa.Table,
     tagname: str,
-    config: Sim2SumoConfig,
 ) -> dict[str, Any]:
     """Generate metadata for a table object.
 
@@ -149,7 +148,6 @@ def generate_table_meta(
         datafile: path to the simulator datafile
         table: the table to generate metadata for
         tagname: submodule tag
-        config: sim2sumo configuration
 
     Returns:
         Metadata dict for *obj*.
@@ -161,7 +159,6 @@ def generate_table_meta(
     standard_result_name = _get_standard_result_name(content)
 
     exp_args: dict[str, Any] = {
-        "config": config.global_config,
         "name": name,
         "tagname": tagname,
         "content": content,
@@ -194,7 +191,6 @@ def convert_table_2_sumo_file(
     datafile: str | Path,
     obj: pa.Table | pd.DataFrame | None,
     tagname: str,
-    config: Sim2SumoConfig,
 ) -> list[FileOnJob] | None:
     """Convert table to Sumo File ready for shipping to sumo.
 
@@ -206,7 +202,6 @@ def convert_table_2_sumo_file(
       datafile: path to datafile connected to extracted object
       obj: the table to prepare for upload
       tagname: what submodule the table is extracted from
-      config: sim2sumo configuration
 
     Returns:
       List of SumoFile objects, or *None* when *obj* is None.
@@ -214,7 +209,7 @@ def convert_table_2_sumo_file(
     if obj is None:
         return obj
 
-    metadata = generate_table_meta(datafile, obj, tagname, config)
+    metadata = generate_table_meta(datafile, obj, tagname)
 
     files = []
     chunk_size = 500
@@ -363,20 +358,18 @@ def upload_tables(config: Sim2SumoConfig, dispatcher: Any) -> None:
         upload_tables_from_simulation_run(
             datafile_path,
             submod_and_options,
-            config,
             dispatcher,
         )
 
 
 def upload_tables_from_simulation_run(
-    datafile, submod_and_options, config, dispatcher
+    datafile, submod_and_options, dispatcher
 ):
     """Upload tables from one simulator run to Sumo
 
     Args:
         datafile (str): the datafile defining the simulation run
         submod_and_options (dict): key=submodule, value=options for submodule
-        config (dict): the fmuconfig with metadata and sim2sumoconfig
         dispatcher (sim2sumo.common.Dispatcher)
     """
     logger = logging.getLogger(__name__ + ".upload_tables_from_simulation_run")
@@ -411,8 +404,6 @@ def upload_tables_from_simulation_run(
                     )
                     continue
 
-            sumo_files = convert_table_2_sumo_file(
-                datafile, table, submod, config
-            )
+            sumo_files = convert_table_2_sumo_file(datafile, table, submod)
             for file in sumo_files:
                 dispatcher.add(file)

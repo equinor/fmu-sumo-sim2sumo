@@ -73,7 +73,7 @@ def main():
     config_path = Path(args.config_path)
 
     try:
-        config = Sim2SumoConfig.from_global_variables(config_path)
+        config = Sim2SumoConfig.from_config_path(config_path)
         if not config.sim2sumo:
             raise Exception("Found no files to upload")  # noqa: TRY002
     except Exception as e:
