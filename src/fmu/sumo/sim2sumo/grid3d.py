@@ -28,7 +28,7 @@ from fmu.sumo.uploader._fileonjob import FileOnJob
 from ._units import get_all_properties_units, get_datafile_unit_system
 from .common import find_datefield, give_name, yaml_load
 from .config import Sim2SumoConfig
-from .nnc_flows import create_nnc_flows_tables
+from .nnc_flows import create_upload_nnc_flows_tables
 
 
 def xtgeo_2_bytestring(obj):
@@ -282,6 +282,7 @@ def upload_init(
             continue
         dispatcher.add(sumo_file)
 
+
 def upload_restart(
     restart_path: str,
     xtgeoegrid: Any,
@@ -310,8 +311,10 @@ def upload_restart(
 
     for name in prop_names:
         if name.startswith(("FLO", "FLR")):
-            create_nnc_flows_tables(datafile, config, dispatcher, restart_path)
-            break 
+            _, _ = create_upload_nnc_flows_tables(
+                datafile, config, dispatcher, restart_path
+            )
+            break
 
     for prop_name in prop_names:
         for time_step in time_steps:

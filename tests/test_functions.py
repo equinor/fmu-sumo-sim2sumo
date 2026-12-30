@@ -38,13 +38,16 @@ from fmu.sumo.sim2sumo.common import (
     get_case_uuid,
     nodisk_upload,
 )
+from fmu.sumo.sim2sumo.config import Sim2SumoConfig
 from fmu.sumo.sim2sumo.inplace_volumes import (
     _filter_to_first_date,
     _get_fipreport_sr_format,
     extract_simulator_inplace,
 )
+from fmu.sumo.sim2sumo.nnc_flows import create_upload_nnc_flows_tables
 
 DROGON_FIPREPORT = Path(__file__).parent / "data" / "drogon-fipreports.parquet"
+DROGON_NNC_FLOWS_UNRST = Path(__file__).parent / "data" / "DROGON-NNC-FLOWS.UNRST"
 SLEEP_TIME = 3
 
 
@@ -590,3 +593,27 @@ def test_upload_is_skipped_on_empty_fipreports(
 
     # the convert to sumo file function was skipped
     assert mock_convert.call_count == 0
+
+
+def test_create_upload_nnc_flows_tables(scratch_files, token, sumo):
+    # Note that the config and datafile path (scratch_files[1]) are dummy
+    # input used to satisfy the input requirements of the tested function
+    # Note that the test data contains only FLOWATN+ and FLRWATN+
+    config = Sim2SumoConfig.from_global_variables(scratch_files[2])
+    disp = Dispatcher(scratch_files[1], "dev", token=token)
+
+    df_sc_all, df_rc_all = create_upload_nnc_flows_tables(scratch_files[1],
+                                                          config,
+                                                          disp,
+                                                          str(DROGON_NNC_FLOWS_UNRST))
+
+
+    assert df_sc_all.shape == (6841, 2)
+    assert df_rc_all.shape == (6841, 2)
+    assert len({'DATE', 'FLOWATN+'}^set(df_sc_all.columns)) == 0
+    assert len({'DATE', 'FLRWATN+'}^set(df_rc_all.columns)) == 0
+
+    expected_results = 2  # two tables: one for standard conditions, and one for reservoir conditions
+    uuid = disp.parentid
+    disp.finish()
+    check_sumo(uuid, "table", expected_results, sumo)
