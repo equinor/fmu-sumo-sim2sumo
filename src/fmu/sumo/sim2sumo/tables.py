@@ -12,10 +12,10 @@ import hashlib
 import logging
 import sys
 from copy import deepcopy
+from datetime import date
 from itertools import islice
 from pathlib import Path
 from typing import Any
-from datetime import date
 
 import pandas as pd
 import pyarrow as pa
@@ -143,6 +143,7 @@ def generate_table_meta(
         table: the table to generate metadata for
         tagname: submodule tag
         config: sim2sumo configuration
+        t0: optional date to add to metadata
 
     Returns:
         Metadata dict for *obj*.
@@ -201,6 +202,7 @@ def convert_table_2_sumo_file(
       obj: the table to prepare for upload
       tagname: what submodule the table is extracted from
       config: sim2sumo configuration
+      t0: optional date to add to metadata
 
     Returns:
       List of SumoFile objects, or *None* when *obj* is None.
