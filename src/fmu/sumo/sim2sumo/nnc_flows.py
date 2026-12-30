@@ -57,10 +57,9 @@ def create_upload_nnc_flows_tables(
     # of each ResdataKW
 
     # TODO alternative to STARTSOL and ENDSOL?
-    for date, rdkw in [
-        (d, rst.block_view2("STARTSOL", "ENDSOL", i))
-        for i, d in enumerate(rst.dates)
-    ]:
+    for i, date in enumerate(rst.dates):
+        rdkw = rst.restart_view(seqnum_index=i)
+        
         _data_sc = {}
         _data_rc = {}
 
