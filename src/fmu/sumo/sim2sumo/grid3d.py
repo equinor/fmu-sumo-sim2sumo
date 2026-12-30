@@ -24,6 +24,7 @@ import xtgeo
 from xtgeo import GridProperty, grid_from_file
 from xtgeo.grid3d import _gridprop_import_eclrun as eclrun
 from xtgeo.io._file import FileWrapper
+from datetime import datetime
 
 from fmu.dataio import ExportData
 from fmu.sumo.uploader._fileonjob import FileOnJob
@@ -285,8 +286,10 @@ def upload_init(
         dispatcher.add(sumo_file)
 
 
-def create_nnc_flows_tables(restart_path) -> tuple[pd.DataFrame, pd.DataFrame]:
+def create_nnc_flows_tables(datafile, config, dispatcher, restart_path) -> None:
     # TODO check against NNC length?
+
+    from .tables import convert_table_2_sumo_file
 
     rst = ResdataFile(restart_path)
 
@@ -294,10 +297,6 @@ def create_nnc_flows_tables(restart_path) -> tuple[pd.DataFrame, pd.DataFrame]:
 
     sc_kw_list = ["FLOOILN+", "FLOWATN+", "FLOGASN+"]
     rc_kw_list = ["FLROILN+", "FLRWATN+", "FLRGASN+"]
-
-    # NOTE One table per group currently (all timesteps)
-    df_sc = pd.DataFrame(columns=["DATE"].extend(sc_kw_list))
-    df_rc = pd.DataFrame(columns=["DATE"].extend(rc_kw_list))
 
     # Access each ResdataFileView, which is essentially a list
     # of each ResdataKW
@@ -312,16 +311,19 @@ def create_nnc_flows_tables(restart_path) -> tuple[pd.DataFrame, pd.DataFrame]:
             # Standard condition NNC flows
             if kw.name in sc_kw_list:
                 if len(_data_sc) == 0:
-                    _data_sc["DATE"] = date
+                    _data_sc["DATE"] = date.date()
                 _data_sc[kw.name] = kw.numpy_view()
 
             # Reservoir condition NNC flows
             elif kw.name in rc_kw_list:
                 if len(_data_rc) == 0:
-                    _data_rc["DATE"] = date
+                    _data_rc["DATE"] = date.date()
                 _data_rc[kw.name] = kw.numpy_view()
 
-        # For each date, append to df_sc
+        # For each date, create dataframes
+        df_sc = pd.DataFrame(columns=["DATE"].extend(sc_kw_list))
+        df_rc = pd.DataFrame(columns=["DATE"].extend(rc_kw_list))
+
         if len(_data_sc) > 0:
             df_sc = pd.concat((df_sc, pd.DataFrame(data=_data_sc)))
             print("appending to df_sc")
@@ -331,8 +333,24 @@ def create_nnc_flows_tables(restart_path) -> tuple[pd.DataFrame, pd.DataFrame]:
             print("appending to df_rc")
 
         # TODO do the upload here before moving to the next date !
+        # TODO move these functions out to their own module
 
-    return df_sc, df_rc
+        df_sc = convert_table_to_arrow(df_sc)
+        df_rc = convert_table_to_arrow(df_rc)
+
+        print("%"*25)
+        print("uploading files")
+        sumo_files_sc = convert_table_2_sumo_file(
+            datafile, df_sc, "nnc-flows-sc", config, date
+        )
+        for file in sumo_files_sc:
+            dispatcher.add(file)
+
+        sumo_files_rc = convert_table_2_sumo_file(
+            datafile, df_rc, "nnc-flows-rc", config, date
+        )
+        for file in sumo_files_rc:
+            dispatcher.add(file)
 
 
 def convert_table_to_arrow(table: pd.DataFrame) -> pa.Table:
@@ -352,26 +370,28 @@ def convert_table_to_arrow(table: pd.DataFrame) -> pa.Table:
     return table
 
 
-def upload_nnc_flows_tables(datafile, config, dispatcher, restart_path):
+# def upload_nnc_flows_tables(datafile, config, dispatcher, restart_path):
 
-    from .tables import convert_table_2_sumo_file
+#     from .tables import convert_table_2_sumo_file
 
-    df_sc, df_rc = create_nnc_flows_tables(restart_path)
+#     print("uploading nnc tables")
 
-    df_sc = convert_table_to_arrow(df_sc)
-    df_rc = convert_table_to_arrow(df_rc)
+#     df_sc, df_rc = create_nnc_flows_tables(restart_path)
 
-    sumo_files = convert_table_2_sumo_file(
-        datafile, df_sc, "nnc-flows-sc", config
-    )
-    for file in sumo_files:
-        dispatcher.add(file)
+#     df_sc = convert_table_to_arrow(df_sc)
+#     df_rc = convert_table_to_arrow(df_rc)
 
-    sumo_files = convert_table_2_sumo_file(
-        datafile, df_rc, "nnc-flows-rc", config
-    )
-    for file in sumo_files:
-        dispatcher.add(file)
+#     sumo_files = convert_table_2_sumo_file(
+#         datafile, df_sc, "nnc-flows-sc", config
+#     )
+#     for file in sumo_files:
+#         dispatcher.add(file)
+
+#     sumo_files = convert_table_2_sumo_file(
+#         datafile, df_rc, "nnc-flows-rc", config
+#     )
+#     for file in sumo_files:
+#         dispatcher.add(file)
 
 
 def upload_restart(
@@ -400,10 +420,12 @@ def upload_restart(
         restart_path, xtgeoegrid, config.sim2sumo[datafile]
     )
 
+    # TODO find better way of triggering this
+    # NOTE could add nnc-flows argument to config
     # FLO... or FLR...
     for name in prop_names:
         if name.startswith(("FLO", "FLR")):
-            upload_nnc_flows_tables(datafile, config, dispatcher, restart_path)
+            create_nnc_flows_tables(datafile, config, dispatcher, restart_path)
             break  # once one keyword has been found, we know the nnc flows data exists
 
     for prop_name in prop_names:

@@ -15,6 +15,7 @@ from copy import deepcopy
 from itertools import islice
 from pathlib import Path
 from typing import Any
+from datetime import date
 
 import pandas as pd
 import pyarrow as pa
@@ -133,6 +134,7 @@ def generate_table_meta(
     table: pa.Table,
     tagname: str,
     config: Sim2SumoConfig,
+    t0: date | None = None,
 ) -> dict[str, Any]:
     """Generate metadata for a table object.
 
@@ -163,9 +165,12 @@ def generate_table_meta(
         ),
     }
 
-    datefield = find_datefield(tagname)
-    if datefield is not None:
-        exp_args["timedata"] = [[datefield]]
+    if t0:
+        exp_args["timedata"] = [[t0.strftime("%Y%m%d")]]
+    else:
+        datefield = find_datefield(tagname)
+        if datefield is not None:
+            exp_args["timedata"] = [[datefield]]
 
     export_config = ExportData(**exp_args)._export_config
     export_config = export_config.with_tracklog_source(
@@ -183,6 +188,7 @@ def convert_table_2_sumo_file(
     obj: pa.Table | pd.DataFrame | None,
     tagname: str,
     config: Sim2SumoConfig,
+    t0: date | None = None,
 ) -> list[FileOnJob] | None:
     """Convert table to Sumo File ready for shipping to sumo.
 
@@ -202,7 +208,7 @@ def convert_table_2_sumo_file(
     if obj is None:
         return obj
 
-    metadata = generate_table_meta(datafile, obj, tagname, config)
+    metadata = generate_table_meta(datafile, obj, tagname, config, t0)
 
     files = []
     chunk_size = 500
